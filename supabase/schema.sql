@@ -892,6 +892,36 @@ REVOKE ALL ON public.products, public.products_view, public.journal_posts, publi
 GRANT SELECT ON public.products, public.products_view, public.journal_posts, public.store_settings TO anon, authenticated;
 GRANT INSERT ON public.contact_messages, public.newsletter_subscribers TO anon, authenticated;
 
+-- ---------------------------------------------------------------------------
+-- Admin sign-in: at most 10 wrong passwords in 10 minutes from one visitor.
+-- Kept here because the panel may run as several copies that share no memory.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.admin_login_attempts (
+    visitor TEXT NOT NULL,
+    at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS admin_login_attempts_visitor ON public.admin_login_attempts (visitor, at);
+ALTER TABLE public.admin_login_attempts ENABLE ROW LEVEL SECURITY;
+
+-- Counts the attempt before the password is checked, so many at once cannot slip through.
+CREATE OR REPLACE FUNCTION public.allow_admin_login(p_visitor TEXT) RETURNS BOOLEAN
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+    PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('admin_login:' || p_visitor));
+    DELETE FROM public.admin_login_attempts WHERE at < pg_catalog.now() - INTERVAL '10 minutes';
+    IF (SELECT pg_catalog.count(*) FROM public.admin_login_attempts WHERE visitor = p_visitor) >= 10 THEN
+        RETURN FALSE;
+    END IF;
+    INSERT INTO public.admin_login_attempts (visitor) VALUES (p_visitor);
+    RETURN TRUE;
+END;
+$$;
+
+REVOKE ALL ON public.admin_login_attempts FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.allow_admin_login(TEXT) FROM PUBLIC, anon, authenticated;
+GRANT ALL ON public.admin_login_attempts TO service_role;
+GRANT EXECUTE ON FUNCTION public.allow_admin_login(TEXT) TO service_role;
+
 -- Public storage for product and article photos uploaded in the admin panel.
 DO $$
 BEGIN
