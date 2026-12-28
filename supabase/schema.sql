@@ -805,3 +805,195 @@ BEGIN
 END $$;
 
 NOTIFY pgrst, 'reload schema';
+
+-- Online payment (Razorpay) and courier booking (Shadowfax).
+-- Replaces track_order(), dashboard_stats() and customer_summary from above.
+BEGIN;
+
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS razorpay_order_id TEXT UNIQUE;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS razorpay_payment_id TEXT UNIQUE;
+-- Set only for parcels booked from the admin panel, so typed-in tracking numbers stay separate.
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS shadowfax_awb TEXT UNIQUE;
+-- Goes up when a booking is cancelled, because Shadowfax needs a new reference each time.
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS shadowfax_attempt INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS courier_status TEXT;
+
+-- Where the courier collects parcels. Not in store_settings, because the public can read that.
+CREATE TABLE IF NOT EXISTS public.pickup_address (
+    id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    address TEXT NOT NULL,
+    city TEXT NOT NULL,
+    postal_code TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE public.pickup_address ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.pickup_address FROM PUBLIC, anon, authenticated;
+GRANT ALL ON public.pickup_address TO service_role;
+
+-- An order that waits for its online payment. It holds its stock and coupon, but
+-- is not in "To pack" until confirm_payment() moves it there.
+CREATE OR REPLACE FUNCTION public.place_online_order(
+    p_request_id UUID, p_customer JSONB, p_items JSONB, p_coupon TEXT, p_test BOOLEAN)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+    v_order public.orders;
+BEGIN
+    -- The same button pressed twice waits here, so only the first one creates the order.
+    PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('online:' || p_request_id::text));
+    SELECT * INTO v_order FROM public.orders WHERE request_id = p_request_id;
+    IF v_order.id IS NULL THEN
+        PERFORM public.place_order(p_request_id, p_customer, p_items, p_coupon);
+        UPDATE public.orders
+            SET order_status = 'awaiting_payment', payment_method = CASE WHEN p_test THEN 'ONLINE TEST' ELSE 'ONLINE' END
+            WHERE request_id = p_request_id RETURNING * INTO v_order;
+        INSERT INTO public.order_events (order_id, event) VALUES (v_order.id, 'Waiting for online payment');
+    ELSIF v_order.payment_method = 'COD' THEN
+        RAISE EXCEPTION 'This order is already placed with cash on delivery: %.', v_order.order_number;
+    END IF;
+    RETURN jsonb_build_object('order_number', v_order.order_number, 'total', v_order.total_amount,
+        'status', v_order.order_status, 'payment_status', v_order.payment_status,
+        'razorpay_order_id', v_order.razorpay_order_id);
+END $$;
+
+-- Called by the website's server after Razorpay itself says the money was taken.
+CREATE OR REPLACE FUNCTION public.confirm_payment(p_razorpay_order_id TEXT, p_payment_id TEXT, p_paise BIGINT)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+    v_order public.orders;
+BEGIN
+    SELECT * INTO v_order FROM public.orders WHERE razorpay_order_id = p_razorpay_order_id FOR UPDATE;
+    IF v_order.id IS NULL THEN RETURN NULL; END IF;
+    IF v_order.razorpay_payment_id IS NULL THEN
+        IF p_paise IS DISTINCT FROM round(v_order.total_amount * 100)::bigint THEN
+            RAISE EXCEPTION 'Payment % does not match the total of order %', p_payment_id, v_order.order_number;
+        END IF;
+        UPDATE public.orders SET payment_status = 'paid', razorpay_payment_id = p_payment_id WHERE id = v_order.id;
+        INSERT INTO public.order_events (order_id, event)
+        VALUES (v_order.id, CASE WHEN v_order.payment_method = 'ONLINE TEST'
+            THEN 'Test payment, no real money: ' ELSE 'Paid online: ' END || p_payment_id);
+        IF v_order.order_status = 'awaiting_payment' THEN
+            UPDATE public.orders SET order_status = 'processing' WHERE id = v_order.id;
+        ELSIF v_order.order_status = 'cancelled' THEN
+            -- The money came after the order was given up. Send it if we still can.
+            BEGIN
+                PERFORM public.set_order_status(v_order.id, 'processing');
+            EXCEPTION WHEN raise_exception THEN
+                INSERT INTO public.order_events (order_id, event)
+                VALUES (v_order.id, 'Paid after it was cancelled and there is not enough stock. Refund this customer in Razorpay.');
+            END;
+        END IF;
+    END IF;
+    RETURN jsonb_build_object('order_number', v_order.order_number, 'total', v_order.total_amount);
+END $$;
+
+-- Refunds are made in Razorpay. This only records them.
+CREATE OR REPLACE FUNCTION public.record_refund(p_payment_id TEXT, p_refund_id TEXT, p_paise BIGINT, p_full BOOLEAN)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+    v_order public.orders;
+    v_event TEXT := format('Refunded ₹%s in Razorpay: %s', round(p_paise / 100.0, 2), p_refund_id);
+BEGIN
+    SELECT * INTO v_order FROM public.orders WHERE razorpay_payment_id = p_payment_id FOR UPDATE;
+    IF v_order.id IS NULL OR EXISTS (
+        SELECT 1 FROM public.order_events WHERE order_id = v_order.id AND event = v_event
+    ) THEN RETURN; END IF;
+    IF p_full THEN UPDATE public.orders SET payment_status = 'refunded' WHERE id = v_order.id; END IF;
+    INSERT INTO public.order_events (order_id, event) VALUES (v_order.id, v_event);
+END $$;
+
+-- Gives up on one unpaid order, when the customer changes the order or picks cash instead.
+CREATE OR REPLACE FUNCTION public.drop_unpaid_order(p_request_id UUID)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+    v_id UUID;
+BEGIN
+    SELECT id INTO v_id FROM public.orders
+        WHERE request_id = p_request_id AND order_status = 'awaiting_payment' FOR UPDATE;
+    IF v_id IS NOT NULL THEN PERFORM public.set_order_status(v_id, 'cancelled'); END IF;
+END $$;
+
+-- Gives up on orders not paid within two hours, so they do not hold stock or a coupon.
+CREATE OR REPLACE FUNCTION public.release_unpaid_orders()
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+    v_id UUID;
+BEGIN
+    FOR v_id IN SELECT id FROM public.orders
+        WHERE order_status = 'awaiting_payment' AND created_at < now() - interval '2 hours'
+        ORDER BY id LIMIT 50 FOR UPDATE SKIP LOCKED
+    LOOP
+        PERFORM public.set_order_status(v_id, 'cancelled');
+    END LOOP;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.track_order(p_order_number TEXT, p_phone TEXT)
+RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+    SELECT jsonb_build_object(
+        'order_number', o.order_number, 'status', o.order_status, 'payment_status', o.payment_status,
+        'courier_status', o.courier_status,
+        'total', o.total_amount, 'courier', o.courier, 'tracking_number', o.tracking_number,
+        'created_at', o.created_at,
+        'items', coalesce((SELECT jsonb_agg(jsonb_build_object('name', i.product_name, 'quantity', i.quantity))
+                           FROM public.order_items AS i WHERE i.order_id = o.id), '[]'::jsonb))
+    FROM public.orders AS o
+    WHERE o.order_number = upper(trim(p_order_number))
+      AND public.normalize_phone(o.customer_phone) = public.normalize_phone(p_phone)
+$$;
+
+CREATE OR REPLACE FUNCTION public.dashboard_stats()
+RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+    WITH today AS (SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date AS d),
+    live AS (
+        SELECT *, (created_at AT TIME ZONE 'Asia/Kolkata')::date AS day
+        FROM public.orders WHERE order_status NOT IN ('cancelled', 'awaiting_payment')
+    )
+    SELECT jsonb_build_object(
+        'orders_today', (SELECT count(*) FROM live, today WHERE day = d),
+        'sales_today', (SELECT coalesce(sum(total_amount), 0) FROM live, today WHERE day = d),
+        'orders_30d', (SELECT count(*) FROM live, today WHERE day > d - 30),
+        'sales_30d', (SELECT coalesce(sum(total_amount), 0) FROM live, today WHERE day > d - 30),
+        'cash_to_collect', (SELECT coalesce(sum(total_amount), 0) FROM live WHERE coalesce(payment_status, 'pending') = 'pending'),
+        'cash_collected', (SELECT coalesce(sum(total_amount), 0) FROM live WHERE payment_status = 'paid' AND razorpay_payment_id IS NULL),
+        'paid_online', (SELECT coalesce(sum(total_amount), 0) FROM live WHERE payment_status = 'paid' AND razorpay_payment_id IS NOT NULL),
+        'by_status', (SELECT coalesce(jsonb_object_agg(order_status, n), '{}'::jsonb)
+                      FROM (SELECT order_status, count(*) AS n FROM public.orders GROUP BY 1) AS s),
+        'daily', (SELECT jsonb_agg(jsonb_build_object('day', g.day, 'sales', coalesce(s.sales, 0), 'orders', coalesce(s.n, 0)) ORDER BY g.day)
+                  FROM (SELECT d - n AS day FROM today, generate_series(0, 29) AS n) AS g
+                  LEFT JOIN (SELECT day, sum(total_amount) AS sales, count(*) AS n FROM live GROUP BY day) AS s ON s.day = g.day),
+        'top_products', (SELECT coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) FROM (
+            SELECT i.product_name AS name, sum(i.quantity) AS quantity, sum(i.total_price) AS sales
+            FROM public.order_items AS i JOIN live AS l ON l.id = i.order_id, today
+            WHERE l.day > d - 30 GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 5) AS t),
+        'low_stock', (SELECT coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) FROM (
+            SELECT id, name, coalesce(stock_quantity, 0) AS stock FROM public.products
+            WHERE is_active AND NOT unlimited_stock AND coalesce(stock_quantity, 0) < 20 ORDER BY 3, 2 LIMIT 8) AS t),
+        'follow_ups', (SELECT coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) FROM (
+            SELECT id, name, phone, follow_up_on FROM public.customers, today
+            WHERE follow_up_on <= d ORDER BY follow_up_on, name LIMIT 8) AS t),
+        'customers', (SELECT count(*) FROM public.customers),
+        'unread_messages', (SELECT count(*) FROM public.contact_messages WHERE status = 'unread'),
+        'subscribers', (SELECT count(*) FROM public.newsletter_subscribers))
+$$;
+
+-- An unpaid online order is not a sale, so it does not count for the customer.
+CREATE OR REPLACE VIEW public.customer_summary WITH (security_invoker = true) AS
+SELECT c.*,
+    count(o.id) FILTER (WHERE o.order_status <> 'awaiting_payment') AS order_count,
+    coalesce(sum(o.total_amount) FILTER (WHERE o.order_status NOT IN ('cancelled', 'awaiting_payment')), 0) AS total_spent,
+    max(o.created_at) FILTER (WHERE o.order_status <> 'awaiting_payment') AS last_order_at
+FROM public.customers AS c
+LEFT JOIN public.orders AS o ON o.customer_id = c.id
+GROUP BY c.id;
+
+-- Supabase lets everyone call new functions. These are for the two servers only.
+REVOKE ALL ON FUNCTION public.place_online_order(UUID, JSONB, JSONB, TEXT, BOOLEAN), public.confirm_payment(TEXT, TEXT, BIGINT),
+    public.record_refund(TEXT, TEXT, BIGINT, BOOLEAN), public.drop_unpaid_order(UUID), public.release_unpaid_orders()
+    FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.place_online_order(UUID, JSONB, JSONB, TEXT, BOOLEAN), public.confirm_payment(TEXT, TEXT, BIGINT),
+    public.record_refund(TEXT, TEXT, BIGINT, BOOLEAN), public.drop_unpaid_order(UUID), public.release_unpaid_orders()
+    TO service_role;
+
+COMMIT;
+NOTIFY pgrst, 'reload schema';

@@ -7,6 +7,7 @@ import { LogoMark } from '@/components/Logo';
 import { ProductImage } from '@/components/products/ProductImage';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { rupees } from '@/lib/format';
+import { PAY_ONLINE } from '@/lib/pay';
 import { countItems, lineKey, MAX_QUANTITY, sumItems, useCartStore, type CartItem } from '@/store/cartStore';
 
 function BagLine({ item }: { item: CartItem }) {
@@ -105,7 +106,7 @@ export function CartSheet() {
               <Link href="/checkout" onClick={() => setOpen(false)} className="btn-haldi w-full">
                 Go to checkout
               </Link>
-              <p className="mt-2 text-center text-[13px] text-ash">Pay cash when your order arrives.</p>
+              <p className="mt-2 text-center text-[13px] text-ash">{PAY_ONLINE ? 'Pay online, or in cash when your order arrives.' : 'Pay cash when your order arrives.'}</p>
             </div>
           </>
         )}

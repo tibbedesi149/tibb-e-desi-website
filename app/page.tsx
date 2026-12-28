@@ -9,6 +9,7 @@ import { ProductImage } from '@/components/products/ProductImage';
 import { categories } from '@/lib/categories';
 import { rupees } from '@/lib/format';
 import { herbName } from '@/lib/herbs';
+import { PAY_ONLINE } from '@/lib/pay';
 import { deliveryText, getPosts, getProducts, getSettings } from '@/lib/store';
 
 export default async function Home() {
@@ -22,7 +23,7 @@ export default async function Home() {
   ].flatMap(({ id, text, ...b }) => {
     // A product taken off sale loses its banner.
     const p = products.find((x) => x.id === id);
-    return p ? [{ ...b, href: `/products/${id}`, photo: p.image, alt: p.name, text: `${text}, ${rupees(p.price)}. Pay when it reaches your door.` }] : [];
+    return p ? [{ ...b, href: `/products/${id}`, photo: p.image, alt: p.name, text: `${text}, ${rupees(p.price)}. ${PAY_ONLINE ? 'Pay online or at your door.' : 'Pay when it reaches your door.'}` }] : [];
   });
   // Each need is shown with the photo of a remedy for it.
   const needs = categories.flatMap((c) => {
@@ -34,7 +35,9 @@ export default async function Home() {
   const questions = [
     {
       q: 'How do I pay?',
-      a: 'In cash, to the courier, when the parcel reaches you. Nothing is paid online.',
+      a: PAY_ONLINE
+        ? 'Pay online at checkout by UPI, card or net banking, or give the courier cash when the parcel reaches you.'
+        : 'In cash, to the courier, when the parcel reaches you. Nothing is paid online.',
     },
     ...(delivery ? [{ q: 'What does delivery cost?', a: `${delivery}.` }] : []),
     {
@@ -74,7 +77,7 @@ export default async function Home() {
         <section className="bg-leaf">
           <div className="wrap py-10 md:py-24">
             <h1 className="font-display text-[clamp(1.6rem,5vw,4rem)] leading-[1.08] tracking-[-0.03em]">Asli dawai, asli faida</h1>
-            <p className="mt-2 text-ash md:mt-4 md:text-lg">Pay when it reaches your door.</p>
+            <p className="mt-2 text-ash md:mt-4 md:text-lg">{PAY_ONLINE ? 'Pay online or at your door.' : 'Pay when it reaches your door.'}</p>
             <Link href="/shop" className="btn-green mt-4 md:mt-7">Shop remedies</Link>
           </div>
         </section>

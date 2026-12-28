@@ -3,6 +3,7 @@ import { Noto_Nastaliq_Urdu, Plus_Jakarta_Sans } from 'next/font/google';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/layout/Navbar';
+import { PAY_ONLINE } from '@/lib/pay';
 import { deliveryText, getSettings } from '@/lib/store';
 import './globals.css';
 
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
     template: '%s | Tibb-e-Desi',
   },
   description:
-    'Hair oils, shikakai shampoo and massage oils from Tibb-e-Desi. Cash on delivery across India.',
+    `Hair oils, shikakai shampoo and massage oils from Tibb-e-Desi. ${PAY_ONLINE ? 'Pay online or in cash' : 'Cash'} on delivery across India.`,
   openGraph: { siteName: 'Tibb-e-Desi', type: 'website', images: ['/images/hair_oil.jpg'] },
 };
 

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Minus, Plus, ShoppingBag } from 'lucide-react';
 import type { Product, Variant } from '@/data/products';
 import { rupees } from '@/lib/format';
+import { PAY_ONLINE } from '@/lib/pay';
 import { MAX_QUANTITY, useCartStore } from '@/store/cartStore';
 import { Price } from './Price';
 
@@ -114,7 +115,7 @@ export function BuyBox({ product }: { product: Product }) {
           }}
           className="btn-haldi col-span-2"
         >
-          Buy now, pay on delivery
+          {PAY_ONLINE ? 'Buy now' : 'Buy now, pay on delivery'}
         </button>
       </div>
         )}

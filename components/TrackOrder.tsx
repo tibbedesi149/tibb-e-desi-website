@@ -19,7 +19,11 @@ function Details({ order }: { order: TrackedOrder }) {
       <p className="text-ash">
         Ordered {new Date(order.created_at).toLocaleDateString('en-IN', { dateStyle: 'long', timeZone: 'Asia/Kolkata' })}
       </p>
-      {order.status === 'cancelled' ? (
+      {order.status === 'awaiting_payment' ? (
+        <p className="mt-5 text-lg font-semibold">
+          We are waiting for your online payment. If you have just paid, check again in a few minutes. Do not pay twice.
+        </p>
+      ) : order.status === 'cancelled' ? (
         <p className="mt-5 text-xl font-bold text-kesar">This order was cancelled.</p>
       ) : (
         <ol className="mt-4 grid grid-cols-3 gap-2 text-[13px] md:mt-6 md:text-base">
@@ -39,12 +43,13 @@ function Details({ order }: { order: TrackedOrder }) {
           {order.courier || 'Courier'} tracking number: <strong className="break-all">{order.tracking_number}</strong>
         </p>
       )}
+      {order.courier_status && order.status !== 'cancelled' && <p className="mt-1">Courier update: {order.courier_status}</p>}
       <ul className="mt-4 border-t border-line pt-3">
         {order.items.map((i) => <li key={i.name}>{i.name} × {i.quantity}</li>)}
       </ul>
-      {order.status !== 'cancelled' && (
+      {!['cancelled', 'awaiting_payment'].includes(order.status) && (
         <p className="mt-4 font-bold">
-          {order.payment_status === 'paid' ? 'Paid' : 'Pay on delivery'}: {rupees(order.total)}
+          {order.payment_status === 'paid' ? 'Paid' : order.payment_status === 'refunded' ? 'Refunded' : 'Pay on delivery'}: {rupees(order.total)}
         </p>
       )}
     </section>

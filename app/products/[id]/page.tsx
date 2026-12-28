@@ -8,6 +8,7 @@ import { Gallery } from '@/components/products/Gallery';
 import { categoryLabel } from '@/lib/categories';
 import { phoneDigits } from '@/lib/format';
 import { herbName } from '@/lib/herbs';
+import { PAY_ONLINE } from '@/lib/pay';
 import { deliveryText, getProduct, getProducts, getSettings } from '@/lib/store';
 
 type Props = { params: Promise<{ id: string }> };
@@ -38,7 +39,9 @@ export default async function ProductPage({ params }: Props) {
     .slice(0, 4);
 
   const facts = [
-    { icon: Banknote, title: 'Pay on delivery', text: 'Give the courier cash. Nothing is paid online.' },
+    PAY_ONLINE
+      ? { icon: Banknote, title: 'Pay your way', text: 'Online by UPI or card, or cash to the courier.' }
+      : { icon: Banknote, title: 'Pay on delivery', text: 'Give the courier cash. Nothing is paid online.' },
     ...(delivery ? [{ icon: Truck, title: settings.shippingFee === 0 ? 'Free delivery' : 'Home delivery', text: `${delivery}.` }] : []),
     { icon: PackageSearch, title: 'Track parcel', text: 'Track it with your order number and phone.' },
   ];

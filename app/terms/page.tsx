@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PolicyPage } from '@/components/PolicyPage';
+import { PAY_ONLINE } from '@/lib/pay';
 
 export const metadata: Metadata = {
   title: 'Terms',
@@ -17,10 +18,11 @@ export default function TermsPage() {
           title: 'Ordering',
           text: [
             'Please give your correct name, address and mobile number. We may call or message you to confirm your order before we send it.',
-            'We may cancel an order if an item is not available, we cannot deliver to your address, the price shown was clearly a mistake, or we cannot reach you. We will tell you if we can, and you will not be charged.',
+            'We may cancel an order if an item is not available, we cannot deliver to your address, the price shown was clearly a mistake, or we cannot reach you. ' +
+              (PAY_ONLINE ? 'We will tell you if we can, and return anything you have paid.' : 'We will tell you if we can, and you will not be charged.'),
           ],
         },
-        { title: 'Prices and payment', text: ['Prices are in Indian rupees. Checkout shows the total, and you pay it in cash on delivery. A coupon works only under the conditions shown with it.'] },
+        { title: 'Prices and payment', text: [`Prices are in Indian rupees. Checkout shows the total, and you pay it ${PAY_ONLINE ? 'online through Razorpay or in cash on delivery. An online order is placed once the payment goes through' : 'in cash on delivery'}. A coupon works only under the conditions shown with it.`] },
         {
           title: 'Using our products',
           text: [

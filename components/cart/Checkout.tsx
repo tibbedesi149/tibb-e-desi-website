@@ -2,8 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { placeOrder, quoteOrder, type CheckoutDetails, type Quote } from '@/app/actions/store';
+import { checkPayment, confirmPayment, startPayment, type Paid } from '@/app/actions/pay';
+import { placeOrder, quoteOrder, type Quote } from '@/app/actions/store';
 import { rupees } from '@/lib/format';
+import type { CheckoutDetails } from '@/lib/order-input';
+import { PAY_MODE, PAY_ONLINE } from '@/lib/pay';
+import { openRazorpay } from '@/lib/razorpay-window';
 import { countItems, lineKey, sumItems, useCartStore } from '@/store/cartStore';
 
 const STATES = [
@@ -23,19 +27,29 @@ export function Checkout() {
   const [coupon, setCoupon] = useState('');
   const [quote, setQuote] = useState<{ key: string; data?: Quote; error?: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [canPayOnline, setCanPayOnline] = useState(PAY_ONLINE);
+  const [method, setMethod] = useState<'online' | 'cash'>(PAY_ONLINE ? 'online' : 'cash');
   const [error, setError] = useState('');
-  const [placed, setPlaced] = useState<{ order_number: string; total: number; phone: string } | null>(null);
+  const [placed, setPlaced] = useState<{ order_number: string; total: number; paid?: boolean; pending?: boolean } | null>(null);
   // Sent with the order so pressing the button twice cannot create two orders.
   // A changed bag is a different order, so it gets a new id.
   const [request, setRequest] = useState({ key: '', id: '' });
+  // An online order that is saved but not paid. The next order takes its place.
+  const [unpaid, setUnpaid] = useState('');
 
   const bag = items.map(({ id, variant = '', quantity }) => ({ id, variant, quantity }));
   const key = JSON.stringify([bag, coupon]);
 
   useEffect(() => {
     // The saved bag is loaded in the browser, after the first render.
-    Promise.resolve(useCartStore.persist.rehydrate()).then(() => setReady(true));
+    Promise.resolve(useCartStore.persist.rehydrate()).then(() => {
+      if (PAY_MODE === 'test' && new URLSearchParams(window.location.search).get('pay') === 'test') {
+        setCanPayOnline(true);
+        setMethod('online');
+      }
+      setReady(true);
+    });
   }, []);
 
   useEffect(() => {
@@ -53,28 +67,77 @@ export function Checkout() {
     };
   }, [ready, key, attempt]);
 
+  function finish(order: { order_number: string; total: number; paid?: boolean; pending?: boolean }) {
+    setUnpaid('');
+    setPlaced(order);
+    clearCart();
+    window.scrollTo({ top: 0 });
+  }
+
+  /** Refused, for example for stock: show the current prices. */
+  function refused(message: string) {
+    setError(message);
+    setAttempt((n) => n + 1);
+  }
+
+  async function payCash(f: CheckoutDetails) {
+    const cashKey = `cash ${key}`;
+    const id = request.key === cashKey ? request.id : crypto.randomUUID();
+    setRequest({ key: cashKey, id });
+    setBusy('Placing your order…');
+    const result = await placeOrder(id, f, bag, coupon, unpaid).catch(() => null);
+    if (result?.ok) return finish(result.data);
+    if (result && !result.uncertain) return refused(result.error);
+    // Contact was lost, so the order may already be saved: leave the button ready.
+    setError(
+      result?.error ??
+        'We lost the connection before your order was confirmed. Please press the button again. You will not get two orders.',
+    );
+  }
+
+  async function payOnline(f: CheckoutDetails) {
+    // Nothing is placed until it is paid, so changed details simply make a new order.
+    const onlineKey = `online ${key} ${JSON.stringify(f)}`;
+    const id = request.key === onlineKey ? request.id : crypto.randomUUID();
+    setRequest({ key: onlineKey, id });
+    setBusy('Opening payment…');
+    // Remembered before asking, because the order may be saved even if the answer is lost.
+    setUnpaid(id);
+    const started = await startPayment(id, f, bag, coupon, unpaid).catch(() => null);
+    if (!started?.ok) {
+      if (started && !started.uncertain) {
+        setRequest({ key: '', id: '' });
+        return refused(started.error);
+      }
+      return setError(started?.error ?? 'We lost the connection. No money was taken. Please press the button again.');
+    }
+    if (started.data.paid) return finish(started.data);
+
+    const report = await openRazorpay(started.data, f).catch(() => 'blocked' as const);
+    if (report === 'blocked') {
+      return setError('The payment window could not be opened. Check your connection and try again, or choose cash on delivery.');
+    }
+    setBusy('Checking your payment…');
+    if (report) {
+      const confirmed = await confirmPayment(id, report).catch(() => null);
+      if (confirmed?.ok) return finish(confirmed.data);
+    }
+    // Closed, or the report did not reach us. The money may still have arrived.
+    const paid: Paid | null = await checkPayment(id).catch(() => null);
+    if (paid) return finish(paid);
+    setError(
+      report
+        ? 'We could not confirm your payment yet. Please do not pay again. Contact us and we will check it.'
+        : 'The payment was not finished, so your order is not placed yet. Try again, or choose cash on delivery.',
+    );
+  }
+
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget)) as unknown as CheckoutDetails;
-    const id = request.key === key ? request.id : crypto.randomUUID();
-    setRequest({ key, id });
-    setBusy(true);
     setError('');
-    const result = await placeOrder(id, f, bag, coupon).catch(() => null);
-    setBusy(false);
-    if (!result?.ok) {
-      setError(
-        result?.error ??
-          'We lost the connection before your order was confirmed. Please press the button again. You will not get two orders.',
-      );
-      // Refused, for example for stock: show the current prices. If we simply lost
-      // contact, leave the button ready, because the order may already be saved.
-      if (result && !result.uncertain) setAttempt((n) => n + 1);
-      return;
-    }
-    setPlaced({ ...result.data, phone: f.phone });
-    clearCart();
-    window.scrollTo({ top: 0 });
+    await (method === 'online' && canPayOnline ? payOnline(f) : payCash(f));
+    setBusy('');
   }
 
   if (placed) {
@@ -85,8 +148,14 @@ export function Checkout() {
         <p className="mt-3 text-ash">Order number</p>
         <p className="font-display text-2xl text-kesar md:text-3xl">{placed.order_number}</p>
         <p className="mt-3 md:text-lg">
-          Keep <strong>{rupees(placed.total)}</strong> in cash ready for the courier. Save the order number:
-          you need it with your phone number to track the parcel.
+          {placed.pending ? (
+            <>Your payment of <strong>{rupees(placed.total)}</strong> is being confirmed. Do not pay again.</>
+          ) : placed.paid ? (
+            <>We received your payment of <strong>{rupees(placed.total)}</strong>.</>
+          ) : (
+            <>Keep <strong>{rupees(placed.total)}</strong> in cash ready for the courier.</>
+          )}{' '}
+          Save the order number: you need it with your phone number to track the parcel.
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <Link href={`/track?order=${placed.order_number}`} className="btn-green">Track this order</Link>
@@ -168,6 +237,29 @@ export function Checkout() {
           <label htmlFor="notes" className="label">Note for us <span className="font-normal text-ash">(optional)</span></label>
           <textarea id="notes" name="notes" rows={2} maxLength={500} className="field" />
         </div>
+        {canPayOnline && (
+          <fieldset disabled={Boolean(busy)}>
+            <legend className="font-display text-lg md:text-2xl">How do you want to pay?</legend>
+            <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+              {([
+                ['online', 'Pay online', 'UPI, card or net banking'],
+                ['cash', 'Cash on delivery', 'Pay the courier'],
+              ] as const).map(([value, title, detail]) => (
+                <label
+                  key={value}
+                  className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3.5 has-checked:border-neem has-checked:bg-leaf has-focus-visible:outline-3 has-focus-visible:outline-haldi"
+                >
+                  <input
+                    type="radio" name="pay" value={value} checked={method === value}
+                    onChange={() => setMethod(value)} className="mt-1 size-4 shrink-0 accent-neem"
+                  />
+                  <span><strong className="block">{title}</strong><span className="text-sm text-ash">{detail}</span></span>
+                </label>
+              ))}
+            </div>
+            {!PAY_ONLINE && <p className="mt-2 text-sm text-kesar">Test payment. No real money moves, and only you see this choice.</p>}
+          </fieldset>
+        )}
       </form>
 
       <section aria-labelledby="summary" className="self-start rounded-2xl bg-leaf p-4 md:p-6 lg:sticky lg:top-24">
@@ -230,7 +322,7 @@ export function Checkout() {
                 <dt>Delivery</dt><dd>{price.shipping ? rupees(price.shipping) : 'Free'}</dd>
               </div>
               <div className="flex justify-between border-t border-line pt-2.5 text-lg font-bold md:text-xl">
-                <dt>Pay on delivery</dt><dd>{rupees(price.total)}</dd>
+                <dt>{method === 'online' ? 'Total' : 'Pay on delivery'}</dt><dd>{rupees(price.total)}</dd>
               </div>
             </>
           )}
@@ -247,10 +339,10 @@ export function Checkout() {
 
         <button
           form="checkout"
-          disabled={busy || !price || Boolean(price.coupon_error)}
+          disabled={Boolean(busy) || !price || Boolean(price.coupon_error)}
           className="btn-haldi mt-5 w-full"
         >
-          {busy ? 'Placing your order…' : 'Place order, pay on delivery'}
+          {busy || (method === 'online' ? `Pay ${price ? rupees(price.total) : 'online'}` : 'Place order, pay on delivery')}
         </button>
         <p className="mt-3 text-sm text-ash">
           By ordering you agree to our <Link href="/terms" className="link">terms</Link> and{' '}

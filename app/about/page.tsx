@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { PAY_ONLINE } from '@/lib/pay';
 
 export const metadata: Metadata = {
   title: 'About us',
@@ -35,7 +36,7 @@ export default function AboutPage() {
             Every product page tells you what to be careful about. If you are unsure, ask before
             you order. If it is not right for you, we would rather you did not buy it.
           </p>
-          <p>Nothing is paid online. You pay the courier when your parcel arrives.</p>
+          <p>{PAY_ONLINE ? 'Pay online at checkout, or pay the courier when your parcel arrives.' : 'Nothing is paid online. You pay the courier when your parcel arrives.'}</p>
           <div className="flex flex-wrap gap-3 pt-3">
             <Link href="/shop" className="btn-green">See the remedies</Link>
             <Link href="/contact" className="btn-line">Ask a question</Link>

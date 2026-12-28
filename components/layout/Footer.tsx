@@ -2,6 +2,7 @@ import { LogoMark } from '@/components/Logo';
 import Link from 'next/link';
 import { categories } from '@/lib/categories';
 import { phoneDigits } from '@/lib/format';
+import { PAY_ONLINE } from '@/lib/pay';
 import { policies } from '@/lib/policies';
 import { getProducts, type StoreSettings } from '@/lib/store';
 
@@ -18,7 +19,7 @@ export async function Footer({ settings }: { settings: StoreSettings }) {
             طبِ دیسی دواخانہ
           </p>
           <p className="max-w-xs text-sm text-paper/80 md:mt-2 md:text-[15px]">
-            Ayurvedic and Unani remedies for the home, with cash on delivery.
+            Ayurvedic and Unani remedies for the home, {PAY_ONLINE ? 'paid online or in cash on delivery' : 'with cash on delivery'}.
           </p>
         </div>
         <nav aria-label="Remedies">

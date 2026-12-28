@@ -7,6 +7,7 @@ import { Phone, Search } from 'lucide-react';
 import { CartSheet } from '@/components/cart/CartSheet';
 import { LogoMark } from '@/components/Logo';
 import { phoneDigits } from '@/lib/format';
+import { PAY_ONLINE } from '@/lib/pay';
 
 const links = [
   { label: 'Shop', href: '/shop' },
@@ -23,7 +24,7 @@ export function Navbar({ phone, delivery }: { phone: string | null; delivery: st
   return (
     <>
       <p className="bg-haldi px-4 py-1 text-center text-xs font-semibold leading-snug text-velvet md:text-sm">
-        Cash on delivery{delivery && <span className="font-medium">. {delivery}</span>}
+        {PAY_ONLINE ? 'Pay online or cash on delivery' : 'Cash on delivery'}{delivery && <span className="font-medium">. {delivery}</span>}
       </p>
       <header className="sticky top-0 z-40 bg-velvet text-paper">
         <div className="wrap flex h-13 items-center justify-between gap-3 md:h-17 md:gap-5">

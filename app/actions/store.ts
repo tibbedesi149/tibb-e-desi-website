@@ -1,22 +1,12 @@
 'use server';
 
+import { dropPayment } from '@/app/actions/pay';
 import { phoneDigits } from '@/lib/format';
+import { cleanBag, cleanOrder, dbError, text, type BagItem, type CheckoutDetails, type Result } from '@/lib/order-input';
 import { getSupabase } from '@/lib/supabase';
 
 // These can be called by anyone. The database functions behind them set the
 // prices and check the stock, so nothing here trusts an amount from the browser.
-
-export type Result<T> =
-  | { ok: true; data: T }
-  // `uncertain` means the request may have gone through without us hearing back.
-  | { ok: false; error: string; uncertain?: boolean };
-
-export interface BagItem {
-  id: string;
-  /** The choice, empty for a product without choices */
-  variant: string;
-  quantity: number;
-}
 
 export interface Quote {
   items: { id: string; variant: string; name: string; quantity: number; unit_price: number; total: number }[];
@@ -31,42 +21,21 @@ export interface Quote {
 
 export interface TrackedOrder {
   order_number: string;
-  status: 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  status: 'awaiting_payment' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
   payment_status: string;
   total: number;
   courier: string | null;
   tracking_number: string | null;
+  courier_status: string | null;
   created_at: string;
   items: { name: string; quantity: number }[];
 }
-
-export interface CheckoutDetails {
-  name: string;
-  phone: string;
-  email: string;
-  address: string;
-  city: string;
-  state: string;
-  postal_code: string;
-  notes: string;
-}
-
-const text = (value: unknown, max: number) => String(value ?? '').trim().slice(0, max);
-
-const bag = (items: unknown) =>
-  (Array.isArray(items) ? items : []).slice(0, 50).map((i) => ({
-    id: text(i?.id, 100),
-    variant: text(i?.variant, 100),
-    quantity: Math.trunc(Number(i?.quantity)) || 0,
-  }));
 
 async function call<T>(name: string, args: object, failure: string): Promise<Result<T>> {
   try {
     const { data, error } = await getSupabase().rpc(name, args);
     if (!error) return { ok: true, data: data as T };
-    // P0001 marks messages our own database functions wrote for the customer.
-    if (error.code === 'P0001') return { ok: false, error: error.message };
-    console.error(`${name} failed:`, error);
+    return dbError(name, error, failure);
   } catch (e) {
     console.error(`${name} failed:`, e);
   }
@@ -76,7 +45,7 @@ async function call<T>(name: string, args: object, failure: string): Promise<Res
 export async function quoteOrder(items: BagItem[], coupon: string) {
   return call<Quote>(
     'quote_order',
-    { p_items: bag(items), p_coupon: text(coupon, 20) },
+    { p_items: cleanBag(items), p_coupon: text(coupon, 20) },
     'We could not load the current prices. Please try again in a minute.',
   );
 }
@@ -86,24 +55,14 @@ export async function placeOrder(
   details: CheckoutDetails,
   items: BagItem[],
   coupon: string,
-) {
-  return call<{ order_number: string; total: number }>(
+  /** An unpaid online order this one takes the place of */
+  dropRequestId?: string,
+): Promise<Result<{ order_number: string; total: number; paid?: boolean }>> {
+  const paid = dropRequestId ? await dropPayment(dropRequestId) : null;
+  if (paid) return { ok: true, data: paid };
+  return call(
     'place_order',
-    {
-      p_request_id: text(requestId, 36),
-      p_customer: {
-        name: text(details?.name, 120),
-        phone: text(details?.phone, 20),
-        email: text(details?.email, 200),
-        address: text(details?.address, 500),
-        city: text(details?.city, 100),
-        state: text(details?.state, 100),
-        postal_code: text(details?.postal_code, 6),
-        notes: text(details?.notes, 500),
-      },
-      p_items: bag(items),
-      p_coupon: text(coupon, 20),
-    },
+    cleanOrder(requestId, details, items, coupon),
     'Your order was not confirmed. Your bag is saved, so please press the button again. You will not get two orders.',
   );
 }

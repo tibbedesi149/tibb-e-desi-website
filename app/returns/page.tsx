@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { PolicyPage } from '@/components/PolicyPage';
+import { PAY_ONLINE } from '@/lib/pay';
 
 export const metadata: Metadata = {
   title: 'Returns and refunds',
@@ -25,11 +26,17 @@ export default function ReturnsPage() {
         },
         {
           title: 'How you get your money',
-          text: ['You pay in cash on delivery, so we send refunds by UPI or bank transfer. We will ask you for the details. Never share a PIN, password or OTP with anyone, including us.'],
+          text: [
+            PAY_ONLINE
+              ? 'If you paid online, we send the refund to the account or card you paid with. If you paid in cash, we send it by UPI or bank transfer and will ask you for the details.'
+              : 'You pay in cash on delivery, so we send refunds by UPI or bank transfer. We will ask you for the details.',
+            'Never share a PIN, password or OTP with anyone, including us.',
+          ],
         },
         {
           title: 'Cancelling an order',
-          text: ['Contact us before the parcel is sent and we will cancel it. You will have paid nothing.'],
+          text: ['Contact us before the parcel is sent and we will cancel it. ' +
+            (PAY_ONLINE ? 'If you paid online, we will return the full amount.' : 'You will have paid nothing.')],
         },
         {
           title: 'If a product does not suit you',
