@@ -2,6 +2,7 @@ import { LogoMark } from '@/components/Logo';
 import Link from 'next/link';
 import { categories } from '@/lib/categories';
 import { phoneDigits } from '@/lib/format';
+import { policies } from '@/lib/policies';
 import { getProducts, type StoreSettings } from '@/lib/store';
 
 export async function Footer({ settings }: { settings: StoreSettings }) {
@@ -62,6 +63,13 @@ export async function Footer({ settings }: { settings: StoreSettings }) {
       </div>
       <div className="border-t border-paper/15">
         <div className="wrap space-y-2 py-4 text-xs md:py-6 md:text-sm text-paper/70">
+          <nav aria-label="Policies">
+            <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-paper">
+              {policies.map((p) => (
+                <li key={p.href}><Link href={p.href} className="inline-block py-1.5 hover:text-haldi">{p.label}</Link></li>
+              ))}
+            </ul>
+          </nav>
           <p className="max-w-3xl">
             These are traditional remedies and do not replace medical treatment. Ask your doctor first if
             you are pregnant, breastfeeding, have a health condition or take other medicine.

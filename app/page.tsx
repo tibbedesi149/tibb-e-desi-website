@@ -38,6 +38,15 @@ export default async function Home() {
     },
     ...(delivery ? [{ q: 'What does delivery cost?', a: `${delivery}.` }] : []),
     {
+      q: 'What if it arrives damaged?',
+      a: (
+        <>
+          Send us a photo within 48 hours and we will replace it or give your money back. See{' '}
+          <Link href="/returns" className="link text-ink">returns and refunds</Link>.
+        </>
+      ),
+    },
+    {
       q: 'Where is my order?',
       a: (
         <>

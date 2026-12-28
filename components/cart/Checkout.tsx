@@ -252,6 +252,10 @@ export function Checkout() {
         >
           {busy ? 'Placing your order…' : 'Place order, pay on delivery'}
         </button>
+        <p className="mt-3 text-sm text-ash">
+          By ordering you agree to our <Link href="/terms" className="link">terms</Link> and{' '}
+          <Link href="/returns" className="link">returns policy</Link>.
+        </p>
       </section>
     </div>
   );

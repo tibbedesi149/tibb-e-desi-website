@@ -110,7 +110,7 @@ export const getSettings = cache(async (): Promise<StoreSettings> => {
   } catch (e) {
     console.error('Could not load store settings:', e);
     return {
-      phone: null, whatsapp: null, email: 'support@tibbedesi.in', address: null, hours: null,
+      phone: null, whatsapp: null, email: null, address: null, hours: null,
       shippingFee: null, freeShippingAbove: null,
     };
   }

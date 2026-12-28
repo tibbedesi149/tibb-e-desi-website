@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     template: '%s | Tibb-e-Desi',
   },
   description:
-    'Ayurvedic and Unani drops, capsules, churna and prash made with named herbs. Cash on delivery across India.',
+    'Hair oils, shikakai shampoo and massage oils from Tibb-e-Desi. Cash on delivery across India.',
   openGraph: { siteName: 'Tibb-e-Desi', type: 'website', images: ['/images/hair_oil.jpg'] },
 };
 
