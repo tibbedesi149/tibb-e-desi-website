@@ -5,7 +5,7 @@ import { TrackOrder } from '@/components/TrackOrder';
 
 export const metadata: Metadata = {
   title: 'Track your order',
-  description: 'Check where your Tibb e Desi parcel is.',
+  description: 'Check where your Tibb-e-Desi parcel is.',
 };
 
 export default function TrackPage() {

@@ -3,9 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Banknote, Leaf, PackageSearch, Truck } from 'lucide-react';
 import { BuyBox } from '@/components/products/AddToBag';
-import { Price } from '@/components/products/Price';
 import { ProductCard } from '@/components/products/ProductCard';
-import { ProductImage } from '@/components/products/ProductImage';
+import { Gallery } from '@/components/products/Gallery';
 import { categoryLabel } from '@/lib/categories';
 import { phoneDigits } from '@/lib/format';
 import { herbName } from '@/lib/herbs';
@@ -63,16 +62,7 @@ export default async function ProductPage({ params }: Props) {
           )}
         </nav>
 
-        <div className="relative aspect-[4/3] self-start overflow-hidden rounded-2xl bg-leaf md:sticky md:top-24 md:aspect-square md:rounded-3xl">
-          <ProductImage
-            src={product.image}
-            name={product.name}
-            urduName={product.urduName}
-            sizes="(min-width: 768px) 50vw, 100vw"
-            preload
-            className="settle"
-          />
-        </div>
+        <Gallery src={product.image} video={product.video} name={product.name} urduName={product.urduName} />
 
         <div>
           <div className="flex items-start justify-between gap-4">
@@ -83,12 +73,6 @@ export default async function ProductPage({ params }: Props) {
           </div>
           <p className="text-sm text-ash md:mt-1 md:text-lg">{product.tagline}</p>
           <div className="mt-2 md:mt-4">
-            <Price price={product.price} originalPrice={product.originalPrice} large />
-          </div>
-          {product.stock !== null && product.stock > 0 && product.stock <= 10 && (
-            <p className="mt-1.5 text-sm font-semibold text-kesar">Only {product.stock} left</p>
-          )}
-          <div className="mt-3 md:mt-5">
             <BuyBox product={product} />
           </div>
           <ul className="mt-4 grid auto-cols-fr grid-flow-col gap-2 md:mt-6 md:block md:divide-y md:divide-line md:border-y md:border-line">
@@ -125,7 +109,7 @@ export default async function ProductPage({ params }: Props) {
         <div className="wrap grid gap-3 py-4 md:grid-cols-2 md:gap-7 md:py-14">
           {product.howToUse && (
             <section aria-labelledby="use" className="rounded-2xl bg-velvet p-4 text-paper md:col-span-2 md:p-8">
-              <h2 id="use" className="font-display text-base text-haldi md:text-2xl">How to take it</h2>
+              <h2 id="use" className="font-display text-base text-haldi md:text-2xl">How to use it</h2>
               <p className="mt-1 max-w-3xl text-sm md:mt-2 md:text-lg">{product.howToUse}</p>
             </section>
           )}
@@ -161,9 +145,11 @@ export default async function ProductPage({ params }: Props) {
           <section aria-labelledby="care" className="md:col-span-2">
             <h2 id="care" className="font-bold">Before you start</h2>
             <p className="mt-0.5 max-w-4xl text-[13px] leading-snug text-ash md:text-[15px]">
-              Do not stop any medicine your doctor has prescribed. Speak to a doctor first if you are pregnant,
+              {product.care ?? (
+                <>Do not stop any medicine your doctor has prescribed. Speak to a doctor first if you are pregnant,
               breastfeeding, have a health condition or take medicine for sugar, blood pressure or the heart. Keep
-              out of reach of children.
+              out of reach of children.</>
+              )}
             </p>
           </section>
         </div>

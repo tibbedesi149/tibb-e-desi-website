@@ -29,7 +29,16 @@ const toProduct = (row: any): Product => ({
   originalPrice: Number(row.original_price),
   image: row.image ?? '',
   category: row.category ?? '',
-  stock: row.stock_quantity ?? 0,
+  care: row.care || undefined,
+  video: row.video || undefined,
+  variants: (Array.isArray(row.variants) ? row.variants : []).map((v: any) => ({
+    id: v.id,
+    name: v.name,
+    price: Number(v.price),
+    originalPrice: Number(v.original_price ?? v.price),
+    units: Number(v.units) || 1,
+  })),
+  stock: row.unlimited_stock ? null : (row.stock_quantity ?? 0),
 });
 
 const toPost = (row: any): Post => ({

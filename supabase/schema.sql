@@ -1,5 +1,5 @@
 -- ==============================================================================
--- TIBB E DESI (DAWAKHANA) - COMPLETE SUPABASE DATABASE SETUP & DATA MIGRATION
+-- TIBB-E-DESI (DAWAKHANA) - COMPLETE SUPABASE DATABASE SETUP
 -- ==============================================================================
 
 -- 1. EXTENSIONS
@@ -252,208 +252,7 @@ CREATE POLICY "Service role has full access to order items"
     WITH CHECK (true);
 
 -- ==============================================================================
--- 8. DATA TRANSFER: PRODUCTS (ONLY IF MISSING)
--- ==============================================================================
-INSERT INTO public.products (
-    id,
-    name,
-    urdu_name,
-    tagline,
-    description,
-    benefits,
-    ingredients,
-    how_to_use,
-    price,
-    original_price,
-    image,
-    card_bg,
-    accent_color,
-    stock_quantity,
-    is_active
-) VALUES 
-(
-    'jigar-gold',
-    'Jigar Gold',
-    'جگر گولڈ',
-    'Liver Detox & Digestive Wellness',
-    'A powerful Ayurvedic liver support formula made with Kutki, Bhumiamalaki and pure Haldi. Cleanses the liver, improves digestion, and restores natural energy from within.',
-    '["Deep liver cleansing & detox", "Improves digestion & reduces bloating", "Boosts natural energy levels", "Supports healthy bile production", "Protects liver from daily toxins"]'::jsonb,
-    '["Kutki", "Bhumiamalaki", "Pure Haldi (Turmeric)", "Punarnava", "Makoy"]'::jsonb,
-    'Take 2 drops in warm water every morning on an empty stomach. Continue for 30 days for best results.',
-    999,
-    1499,
-    '/images/jigar_gold.jpg',
-    '#E8F5E9',
-    '#2E7D32',
-    150,
-    true
-),
-(
-    'mard-e-kamil',
-    'Mard e Kamil',
-    'مرد کامل',
-    'Men''s Vitality & Sexual Wellness',
-    'A royal Ayurvedic formula trusted for generations. Ashwagandha, pure Shilajit and Safed Musli work together to restore mardana taqat, boost stamina, and bring back real confidence.',
-    '["Long-lasting strength & stamina", "Improves hardness & performance", "Reduces stress & mental fatigue", "Boosts testosterone naturally", "Improves overall vitality & mood"]'::jsonb,
-    '["Ashwagandha Root Extract", "Pure Himalayan Shilajit", "Safed Musli", "Kesar (Saffron)", "Akarkara"]'::jsonb,
-    'Take 2 capsules with warm milk at bedtime. Use consistently for 60 days for best results.',
-    1599,
-    2299,
-    '/images/mard_e_kamil.jpg',
-    '#FFF3E0',
-    '#E65100',
-    120,
-    true
-),
-(
-    'madhumehari',
-    'Madhumehari',
-    'مدھومیہاری',
-    'Blood Sugar Support Formula',
-    'An authentic Ayurvedic blend to naturally support healthy blood sugar levels. Karela, Methi and Jamun seed powder work synergistically for balanced glucose management.',
-    '["Supports healthy blood sugar levels", "Reduces sugar cravings naturally", "Improves insulin sensitivity", "Supports weight management", "Boosts energy without sugar spikes"]'::jsonb,
-    '["Karela (Bitter Gourd) Extract", "Methi Dana (Fenugreek)", "Jamun Seed Powder", "Gudmar", "Vijaysar"]'::jsonb,
-    'Take 1 capsule twice daily before meals with water. Complement with a balanced diet.',
-    1199,
-    1799,
-    '',
-    '#E3F2FD',
-    '#1565C0',
-    200,
-    true
-),
-(
-    'nari-amrit',
-    'Nari Amrit',
-    'ناری امرت',
-    'Women''s Hormonal & Reproductive Health',
-    'Complete Ayurvedic tonic formulated for women. Enriched with Shatavari, Ashoka and Lodhra to regulate cycles, relieve cramps, and support hormonal balance.',
-    '["Balances hormonal fluctuations", "Regulates menstrual cycles", "Relieves cramps & PMS discomfort", "Nourishes skin & hair health", "Enhances stamina & daily vitality"]'::jsonb,
-    '["Shatavari", "Ashoka Bark", "Lodhra", "Dashamool", "Ghritkumari (Aloe Vera)"]'::jsonb,
-    'Take 2 teaspoons (10ml) twice daily with equal quantity of water after meals.',
-    899,
-    1299,
-    '/images/nari_amrit.jpg',
-    '#FCE4EC',
-    '#C2185B',
-    100,
-    true
-),
-(
-    'shahi-josh',
-    'Shahi Josh',
-    'شاہی جوش',
-    'Royal Stamina & Energy Booster',
-    'A legendary Mughlai herbal formula infused with Gold Bhasma, Salab Misri, and Kesar for supreme physical vigor, endurance, and performance.',
-    '["Extreme physical stamina & endurance", "Rapid recovery from fatigue", "Enhanced vigor and drive", "Supports muscle tone & strength", "Pure herbal formulation"]'::jsonb,
-    '["Swarna Bhasma (Gold Bhasma)", "Salab Misri", "Kesar (Pure Saffron)", "Gokshura", "Kaunch Beej"]'::jsonb,
-    'Take 1 capsule every night with sweetened warm milk.',
-    1899,
-    2799,
-    '/images/shahi_josh.jpg',
-    '#FFF8E1',
-    '#F57F17',
-    80,
-    true
-),
-(
-    'ojas-churna',
-    'Ojas Churna',
-    'اوجس چورن',
-    'Immunity & Deep Rejuvenation',
-    'A fine Rasayana powder crafted with Amla, Giloy, and Tulsi to build Ojas (vital life force), strengthen the immune system, and promote longevity.',
-    '["Builds inner vitality (Ojas)", "Strengthens immunity against seasonal illnesses", "Promotes cellular longevity", "Aids digestion and nutrient absorption", "Reduces oxidative stress"]'::jsonb,
-    '["Amalaki (Indian Gooseberry)", "Guduchi (Giloy)", "Tulsi Extract", "Yashtimadhu (Licorice)", "Pippali"]'::jsonb,
-    'Take 1 teaspoon (3g) with warm water or honey twice daily.',
-    699,
-    999,
-    '/images/ojas_churna.jpg',
-    '#E0F2F1',
-    '#00796B',
-    150,
-    true
-),
-(
-    'mardana-taqat',
-    'Mardana Taqat Prash',
-    'مردانہ طاقت',
-    'Traditional Herbal Vitality Paste',
-    'Time-tested Unani and Ayurvedic prash enriched with dried fruits, herbs, and natural extracts for holistic male vitality and sustained power.',
-    '["Traditional Unani herbal power formula", "Improves blood circulation and nerve strength", "Enhances stamina and vigor", "Combats weakness and lethargy", "Natural aphrodisiac blend"]'::jsonb,
-    '["Pure Shilajit", "Majeeth", "Maghz Badam (Almond Extract)", "Maghz Akhrot (Walnut Extract)", "Zafran"]'::jsonb,
-    'Take 1 spoonful (5g) every night with 250ml warm milk.',
-    1499,
-    2199,
-    '/images/mardana_taqat.jpg',
-    '#FBE9E7',
-    '#D84315',
-    90,
-    true
-)
-ON CONFLICT (id) DO NOTHING;
-
--- ==============================================================================
--- 9. DATA TRANSFER: JOURNAL POSTS (ONLY IF MISSING)
--- ==============================================================================
-INSERT INTO public.journal_posts (
-    slug,
-    title,
-    tag,
-    excerpt,
-    content,
-    image,
-    bg_color,
-    published_date,
-    is_published
-) VALUES 
-(
-    'jigar-ki-safai-kyon-zaruri-hai',
-    'Jigar ki safai kyon zaruri hai? Kutki aur Haldi ka raaz',
-    'Liver Health',
-    'Discover why liver detoxification is the foundation of Ayurvedic health. Learn how ancient herbs like Kutki and Haldi work together to restore energy levels and digestion naturally.',
-    'Ayurveda considers the liver (Yakrit) as the primary seat of fire and metabolism (Pitta dosha). When daily toxins accumulate, it leads to fatigue, bloating, and dull skin. Classical herbs like Kutki and Haldi flush out accumulated impurities, tone bile secretion, and revitalize your digestive system.',
-    '/images/jigar_gold.jpg',
-    '#E8F5E9',
-    'Aug 20, 2025',
-    true
-),
-(
-    'mardana-taqat-ashwagandha-vs-shilajit',
-    'Mardana taqat: Ashwagandha vs Shilajit — kaunsa behtar hai?',
-    'Men''s Wellness',
-    'Both Ashwagandha and Shilajit are legendary in Ayurveda, but which one should you choose for vitality? A deep dive into their distinct benefits and why combining them works best.',
-    'Ashwagandha is a renowned adaptogen that calms mental stress and cortisol while fueling physical stamina. Shilajit, harvested from the high Himalayas, supplies 84+ ionic trace minerals and fulvic acid for ATP cellular energy. When taken in synergy, they provide comprehensive male rejuvenation.',
-    '/images/mard_e_kamil.jpg',
-    '#FFF3E0',
-    'Jul 15, 2025',
-    true
-),
-(
-    'blood-sugar-control-karela-methi',
-    'Blood sugar control karein — Karela aur Methi ka sahi tarika',
-    'Sugar Management',
-    'Managing blood sugar spikes doesn''t have to be complicated. Learn the traditional methods of preparing and consuming Karela and Methi for optimal glucose balance.',
-    'Karela contains natural compounds that act like insulin in facilitating cellular glucose uptake. Methi dana provides concentrated soluble mucilaginous fiber that moderates carbohydrate breakdown. This dual action helps keep blood sugar steady throughout the day.',
-    '',
-    '#E3F2FD',
-    'Jun 10, 2025',
-    true
-),
-(
-    'ayurvedic-supplements-kab-lene-chahiye',
-    'Ayurvedic supplements kab lene chahiye? Subah ya raat?',
-    'Ayurveda Basics',
-    'Timing is everything in Ayurveda. From liver detox on an empty stomach to calming herbs before bed, here is your definitive guide to supplement timing.',
-    'In Ayurvedic pharmacology (Bhaishajya Kalpana), timing (Kaala) dramatically affects efficacy. Cleansing drops like Jigar Gold yield maximum results when consumed on an empty stomach in the morning. Rejuvenating vitality capsules should be consumed with warm milk before sleep for deep nighttime assimilation.',
-    '/images/jigar_gold.jpg',
-    '#F5F5F5',
-    'May 22, 2025',
-    true
-)
-ON CONFLICT (slug) DO NOTHING;
-
--- ==============================================================================
--- 10. STORE & CRM: SETTINGS, CUSTOMERS, COUPONS, ORDER HANDLING
+-- 8. STORE & CRM: SETTINGS, CUSTOMERS, COUPONS, ORDER HANDLING
 -- The whole file is safe to run again: it only adds what is missing.
 -- ==============================================================================
 
@@ -462,22 +261,68 @@ ON CONFLICT (slug) DO NOTHING;
 ALTER VIEW public.products_view SET (security_invoker = true);
 
 ALTER TABLE public.products ADD COLUMN IF NOT EXISTS category TEXT;
-UPDATE public.products AS p SET category = c.category
-FROM (VALUES
-    ('jigar-gold', 'Liver & Gut'),
-    ('mard-e-kamil', 'Men''s Health'),
-    ('madhumehari', 'Blood Sugar'),
-    ('nari-amrit', 'Women''s Health'),
-    ('shahi-josh', 'Men''s Health'),
-    ('ojas-churna', 'Immunity & Detox'),
-    ('mardana-taqat', 'Men''s Health')
-) AS c(id, category)
-WHERE p.id = c.id AND p.category IS NULL;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS care TEXT;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS video TEXT;
+-- Choices such as "1 bottle" and "4 bottles":
+-- [{"id": "4-bottles", "name": "4 bottles", "price": 1996, "original_price": 1996, "units": 4}]
+-- units is how many a choice takes from the stock. The product's own price is that of the first choice.
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS variants JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS unlimited_stock BOOLEAN NOT NULL DEFAULT false;
+-- How many this line took from the stock, 0 for unlimited stock. Empty on orders from before choices existed.
+ALTER TABLE public.order_items ADD COLUMN IF NOT EXISTS stock_units INTEGER;
 
--- This file was a copy of the Nari Amrit photo, so Madhumehari showed the
--- wrong bottle. Upload the real photo in the admin panel.
-UPDATE public.products SET image = '' WHERE image = '/images/madhumehari.jpg';
-UPDATE public.journal_posts SET image = '' WHERE image = '/images/madhumehari.jpg';
+-- The products. They start hidden with no stock: fill in what is missing, enter
+-- the real stock and switch them on in the admin panel.
+INSERT INTO public.products (
+    id, name, urdu_name, tagline, description, ingredients, how_to_use, care,
+    price, original_price, image, video, category, stock_quantity, is_active, created_at
+) VALUES
+(
+    'hair-oil',
+    'Hair Oil',
+    'روغنِ گیسو',
+    'For hair fall care',
+    'A daily-care oil for the scalp and roots, in a pump bottle that puts the oil where you need it. Massage it in with your fingertips along the parting.',
+    '[]'::jsonb,
+    'Comb your hair to remove knots. Apply the oil to the scalp along the parting, from front to back. Massage the roots gently with your fingertips.',
+    'For external use only. Test on a small patch of skin first, and stop if it burns or itches. Keep it away from your eyes, and rinse with water if it gets in. Store in a cool, dark place, out of reach of children.',
+    499, 499,
+    '/images/hair_oil.jpg',
+    '/images/hair_oil.mp4',
+    'Hair Care',
+    0, false, now() + interval '0 seconds'
+),
+(
+    'brain-king',
+    'Brain King',
+    'برین کنگ',
+    'Herbs, nuts and honey, 200 g',
+    'Ten ingredients in one jar: brahmi, shankhpushpi, mandukaparni and ashwagandha with walnut, almond, saunf, mulethi, elaichi and honey. The weight of each one is listed below.',
+    '["Honey (44 g)", "Walnut (32 g)", "Almond (28 g)", "Brahmi (24 g)", "Shankhpushpi (20 g)", "Mandukaparni (16 g)", "Ashwagandha (12 g)", "Saunf (12 g)", "Mulethi (8 g)", "Elaichi (4 g)"]'::jsonb,
+    '',
+    'Contains almonds and walnuts: do not use it if you are allergic to nuts. Contains honey: never give it to a baby under 1 year. Ask a doctor before giving it to children, or if you are pregnant, breastfeeding, unwell or taking any medicine. Do not stop a medicine your doctor has prescribed. Store in a cool, dry place with the lid closed.',
+    350, 350,
+    '/images/brain_king.jpg',
+    NULL,
+    'Herbal Powders',
+    0, false, now() + interval '1 seconds'
+),
+(
+    'tooth-cleaner',
+    'Tooth Cleaner',
+    'دانتوں کی صفائی',
+    'For paan, gutka and cigarette stains, 10 ml',
+    'A pocket-size spray for cleaning paan, gutka and cigarette stains from teeth. 10 ml.',
+    '[]'::jsonb,
+    '',
+    'Do not swallow. Keep it away from your eyes. Do not use it on broken teeth or sore gums. Stop if your teeth or gums hurt, and see a dentist. Not for children. Store in a cool, dark place.',
+    100, 100,
+    '/images/tooth_cleaner.jpg',
+    NULL,
+    'Teeth',
+    0, false, now() + interval '2 seconds'
+)
+ON CONFLICT (id) DO NOTHING;
 
 ALTER TABLE public.contact_messages ADD COLUMN IF NOT EXISTS phone TEXT;
 ALTER TABLE public.contact_messages ALTER COLUMN email DROP NOT NULL;
@@ -628,6 +473,10 @@ DECLARE
     v_coupon public.coupons;
     v_error TEXT;
     v_settings public.store_settings;
+    v_product TEXT := '';
+    v_units INTEGER := 0;
+    v_price NUMERIC;
+    v_name TEXT;
 BEGIN
     IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array'
        OR jsonb_array_length(p_items) NOT BETWEEN 1 AND 50 THEN
@@ -635,27 +484,47 @@ BEGIN
     END IF;
 
     FOR v_line IN
-        SELECT i.id, i.quantity, p.name, p.price, p.is_active, coalesce(p.stock_quantity, 0) AS stock
+        SELECT i.id, i.variant, i.quantity, p.name, p.price, p.is_active, p.unlimited_stock,
+            coalesce(p.stock_quantity, 0) AS stock, v.choice,
+            CASE WHEN v.choice IS NULL THEN 1 ELSE greatest(coalesce((v.choice->>'units')::int, 1), 1) END AS units,
+            i.variant <> '' OR jsonb_array_length(p.variants) > 0 AS has_choice
         FROM (
-            SELECT x.id, sum(x.quantity)::int AS quantity
-            FROM jsonb_to_recordset(p_items) AS x(id TEXT, quantity INTEGER) GROUP BY x.id
+            SELECT x.id, coalesce(x.variant, '') AS variant, sum(x.quantity)::int AS quantity
+            FROM jsonb_to_recordset(p_items) AS x(id TEXT, variant TEXT, quantity INTEGER) GROUP BY 1, 2
         ) AS i
         LEFT JOIN public.products AS p ON p.id = i.id
-        ORDER BY i.id
+        -- No choice named: the first one.
+        LEFT JOIN LATERAL (
+            SELECT e.choice FROM jsonb_array_elements(p.variants) WITH ORDINALITY AS e(choice, n)
+            WHERE i.variant = '' OR e.choice->>'id' = i.variant ORDER BY e.n LIMIT 1
+        ) AS v ON true
+        ORDER BY i.id, i.variant
     LOOP
         IF v_line.name IS NULL OR v_line.is_active IS NOT TRUE THEN
             RAISE EXCEPTION '% is no longer available. Please remove it from your bag.', coalesce(v_line.name, 'An item');
-        ELSIF v_line.quantity IS NULL OR v_line.quantity NOT BETWEEN 1 AND 20 THEN
-            RAISE EXCEPTION 'You can order 1 to 20 of %.', v_line.name;
-        ELSIF v_line.stock <= 0 THEN
-            RAISE EXCEPTION '% is out of stock. Please remove it from your bag.', v_line.name;
-        ELSIF v_line.quantity > v_line.stock THEN
-            RAISE EXCEPTION 'Only % of % left in stock.', v_line.stock, v_line.name;
+        ELSIF v_line.has_choice AND v_line.choice IS NULL THEN
+            RAISE EXCEPTION 'This choice of % is no longer available. Please remove it from your bag.', v_line.name;
         END IF;
-        v_subtotal := v_subtotal + v_line.price * v_line.quantity;
+        v_name := v_line.name || coalesce(', ' || (v_line.choice->>'name'), '');
+        v_price := coalesce((v_line.choice->>'price')::numeric, v_line.price);
+        IF v_line.quantity IS NULL OR v_line.quantity NOT BETWEEN 1 AND 20 THEN
+            RAISE EXCEPTION 'You can order 1 to 20 of %.', v_name;
+        END IF;
+        -- All choices of a product share its stock.
+        v_units := CASE WHEN v_product = v_line.id THEN v_units ELSE 0 END + v_line.quantity * v_line.units;
+        v_product := v_line.id;
+        IF NOT v_line.unlimited_stock THEN
+            IF v_line.stock <= 0 THEN
+                RAISE EXCEPTION '% is out of stock. Please remove it from your bag.', v_line.name;
+            ELSIF v_units > v_line.stock THEN
+                RAISE EXCEPTION 'Only % of % left in stock.', v_line.stock, v_line.name;
+            END IF;
+        END IF;
+        v_subtotal := v_subtotal + v_price * v_line.quantity;
         v_lines := v_lines || jsonb_build_object(
-            'id', v_line.id, 'name', v_line.name, 'quantity', v_line.quantity,
-            'unit_price', v_line.price, 'total', v_line.price * v_line.quantity);
+            'id', v_line.id, 'variant', v_line.variant, 'name', v_name, 'quantity', v_line.quantity,
+            'unit_price', v_price, 'total', v_price * v_line.quantity,
+            'stock_units', CASE WHEN v_line.unlimited_stock THEN 0 ELSE v_line.quantity * v_line.units END);
     END LOOP;
 
     IF v_code IS NOT NULL THEN
@@ -757,12 +626,15 @@ BEGIN
         (v_price->>'shipping')::numeric, (v_price->>'total')::numeric, v_price->>'coupon', true
     ) RETURNING * INTO v_order;
 
-    INSERT INTO public.order_items (order_id, product_id, product_name, quantity, unit_price, total_price)
-    SELECT v_order.id, x.id, x.name, x.quantity, x.unit_price, x.total
-    FROM jsonb_to_recordset(v_price->'items') AS x(id TEXT, name TEXT, quantity INTEGER, unit_price NUMERIC, total NUMERIC);
+    INSERT INTO public.order_items (order_id, product_id, product_name, quantity, unit_price, total_price, stock_units)
+    SELECT v_order.id, x.id, x.name, x.quantity, x.unit_price, x.total, x.stock_units
+    FROM jsonb_to_recordset(v_price->'items')
+        AS x(id TEXT, name TEXT, quantity INTEGER, unit_price NUMERIC, total NUMERIC, stock_units INTEGER);
 
-    UPDATE public.products AS p SET stock_quantity = p.stock_quantity - x.quantity
-    FROM jsonb_to_recordset(v_price->'items') AS x(id TEXT, quantity INTEGER) WHERE p.id = x.id;
+    UPDATE public.products AS p SET stock_quantity = p.stock_quantity - x.units
+    FROM (SELECT l.id, sum(l.stock_units)::int AS units
+          FROM jsonb_to_recordset(v_price->'items') AS l(id TEXT, stock_units INTEGER) GROUP BY l.id) AS x
+    WHERE p.id = x.id AND x.units > 0;
 
     UPDATE public.coupons SET used_count = used_count + 1 WHERE code = v_price->>'coupon';
     INSERT INTO public.order_events (order_id, event) VALUES (v_order.id, 'Order placed on the website');
@@ -805,20 +677,20 @@ BEGIN
 
     IF p_status = 'cancelled' AND v_order.stock_deducted THEN
         UPDATE public.products AS p SET stock_quantity = coalesce(p.stock_quantity, 0) + i.quantity
-        FROM (SELECT product_id, sum(quantity)::int AS quantity FROM public.order_items
+        FROM (SELECT product_id, sum(coalesce(stock_units, quantity))::int AS quantity FROM public.order_items
               WHERE order_id = p_order_id GROUP BY product_id) AS i
         WHERE p.id = i.product_id;
         UPDATE public.coupons SET used_count = greatest(used_count - 1, 0) WHERE code = v_order.coupon_code;
         UPDATE public.orders SET stock_deducted = false WHERE id = p_order_id;
     ELSIF v_order.order_status = 'cancelled' THEN
         SELECT string_agg(p.name, ', ') INTO v_short
-        FROM (SELECT product_id, sum(quantity) AS quantity FROM public.order_items
+        FROM (SELECT product_id, sum(coalesce(stock_units, quantity)) AS quantity FROM public.order_items
               WHERE order_id = p_order_id GROUP BY product_id) AS i
         JOIN public.products AS p ON p.id = i.product_id
-        WHERE coalesce(p.stock_quantity, 0) < i.quantity;
+        WHERE i.quantity > 0 AND NOT p.unlimited_stock AND coalesce(p.stock_quantity, 0) < i.quantity;
         IF v_short IS NOT NULL THEN RAISE EXCEPTION 'Not enough stock to reopen this order: %', v_short; END IF;
         UPDATE public.products AS p SET stock_quantity = p.stock_quantity - i.quantity
-        FROM (SELECT product_id, sum(quantity)::int AS quantity FROM public.order_items
+        FROM (SELECT product_id, sum(coalesce(stock_units, quantity))::int AS quantity FROM public.order_items
               WHERE order_id = p_order_id GROUP BY product_id) AS i
         WHERE p.id = i.product_id;
         UPDATE public.coupons SET used_count = used_count + 1 WHERE code = v_order.coupon_code;
@@ -856,7 +728,7 @@ RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
             WHERE l.day > d - 30 GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 5) AS t),
         'low_stock', (SELECT coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) FROM (
             SELECT id, name, coalesce(stock_quantity, 0) AS stock FROM public.products
-            WHERE is_active AND coalesce(stock_quantity, 0) < 20 ORDER BY 3, 2 LIMIT 8) AS t),
+            WHERE is_active AND NOT unlimited_stock AND coalesce(stock_quantity, 0) < 20 ORDER BY 3, 2 LIMIT 8) AS t),
         'follow_ups', (SELECT coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) FROM (
             SELECT id, name, phone, follow_up_on FROM public.customers, today
             WHERE follow_up_on <= d ORDER BY follow_up_on, name LIMIT 8) AS t),

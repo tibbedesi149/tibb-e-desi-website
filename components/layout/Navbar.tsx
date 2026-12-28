@@ -29,7 +29,7 @@ export function Navbar({ phone, delivery }: { phone: string | null; delivery: st
         <div className="wrap flex h-13 items-center justify-between gap-3 md:h-17 md:gap-5">
           <Link href="/" className="flex shrink-0 items-center gap-2 whitespace-nowrap md:gap-2.5">
             <LogoMark className="h-8 w-auto text-haldi md:h-10" />
-            <span className="font-display text-lg leading-none md:text-2xl">Tibb e Desi</span>
+            <span className="font-display text-lg leading-none md:text-2xl">Tibb-e-Desi</span>
           </Link>
 
           <nav aria-label="Main" className="hidden items-center gap-5 text-[15px] md:flex xl:gap-7">

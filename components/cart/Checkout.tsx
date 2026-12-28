@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { placeOrder, quoteOrder, type CheckoutDetails, type Quote } from '@/app/actions/store';
 import { rupees } from '@/lib/format';
-import { countItems, sumItems, useCartStore } from '@/store/cartStore';
+import { countItems, lineKey, sumItems, useCartStore } from '@/store/cartStore';
 
 const STATES = [
   'Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh',
@@ -30,7 +30,7 @@ export function Checkout() {
   // A changed bag is a different order, so it gets a new id.
   const [request, setRequest] = useState({ key: '', id: '' });
 
-  const bag = items.map(({ id, quantity }) => ({ id, quantity }));
+  const bag = items.map(({ id, variant = '', quantity }) => ({ id, variant, quantity }));
   const key = JSON.stringify([bag, coupon]);
 
   useEffect(() => {
@@ -174,9 +174,9 @@ export function Checkout() {
         <h2 id="summary" className="scroll-mt-24 font-display text-lg md:text-2xl">Your order</h2>
         <ul className="mt-4 divide-y divide-line border-y border-line">
           {items.map((item) => {
-            const line = price?.items.find((i) => i.id === item.id);
+            const line = price?.items.find((i) => lineKey(i) === lineKey(item));
             return (
-              <li key={item.id} className="flex justify-between gap-4 py-2 md:py-3">
+              <li key={lineKey(item)} className="flex justify-between gap-4 py-2 md:py-3">
                 <span>{item.name} × {item.quantity}</span>
                 <span className="tabular-nums">{rupees(line?.total ?? item.price * item.quantity)}</span>
               </li>

@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, ChevronDown } from 'lucide-react';
+import { Banners } from '@/components/home/Banners';
 import { Newsletter } from '@/components/home/Newsletter';
 import { JournalCard } from '@/components/JournalCard';
 import { ProductCard } from '@/components/products/ProductCard';
@@ -14,10 +15,14 @@ export default async function Home() {
   const [products, posts, settings] = await Promise.all([getProducts(), getPosts(), getSettings()]);
   const herbs = [...new Set(products.flatMap((p) => p.ingredients.map(herbName)))];
   const delivery = deliveryText(settings);
-  // The photos at the top; phones show only the first. A remedy taken off sale drops out.
-  const heroes = ['shahi-josh', 'ojas-churna', 'nari-amrit'].flatMap((id) => {
-    const found = products.find((p) => p.id === id);
-    return found?.image.startsWith('/') || found?.image.includes('/store-images/') ? [found] : [];
+  const [first, ...rest] = [
+    { id: 'hair-oil', title: 'Care for hair from the roots', text: 'Hair Oil for hair fall care', action: 'See the hair oil', wide: '/images/banner_hair_oil.jpg', color: '#b9bd97' },
+    { id: 'brain-king', title: 'Brahmi, nuts and honey in one jar', text: 'Brain King, 200 g', action: 'See Brain King', wide: '/images/banner_brain_king.jpg', color: '#d9b88c' },
+    { id: 'tooth-cleaner', title: 'For paan, gutka and cigarette stains', text: 'Tooth Cleaner spray, 10 ml', action: 'See the tooth cleaner', wide: '/images/banner_tooth_cleaner.jpg', color: '#a9c4ca' },
+  ].flatMap(({ id, text, ...b }) => {
+    // A product taken off sale loses its banner.
+    const p = products.find((x) => x.id === id);
+    return p ? [{ ...b, href: `/products/${id}`, photo: p.image, alt: p.name, text: `${text}, ${rupees(p.price)}. Pay when it reaches your door.` }] : [];
   });
   // Each need is shown with the photo of a remedy for it.
   const needs = categories.flatMap((c) => {
@@ -54,57 +59,30 @@ export default async function Home() {
 
   return (
     <>
-      <section className="overflow-hidden bg-leaf">
-        <div className="wrap grid grid-cols-[1.35fr_1fr] items-center gap-4 md:grid-cols-[1fr_1.15fr] md:gap-12">
-          <div className="py-5 md:py-16">
-            <p className="urdu text-base text-neem md:text-3xl" lang="ur">اصلی دوا، اصلی فائدہ</p>
-            <h1 className="font-display text-[clamp(1.6rem,5vw,4rem)] leading-[1.08] tracking-[-0.03em]">
-              Asli dawai, asli faida
-            </h1>
-            <p className="mt-1.5 max-w-md text-[13px] leading-snug text-ash md:mt-5 md:text-lg md:leading-relaxed">
-              Ayurvedic and Unani remedies with every herb named. Pay when it reaches your door.
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 md:mt-8">
-              <Link href="/shop" className="btn-green">Shop remedies</Link>
-              <Link href="/contact" className="link hidden md:inline">Ask for advice</Link>
-            </div>
+      {first ? (
+        <Banners banners={[first, ...rest]} />
+      ) : (
+        <section className="bg-leaf">
+          <div className="wrap py-10 md:py-24">
+            <h1 className="font-display text-[clamp(1.6rem,5vw,4rem)] leading-[1.08] tracking-[-0.03em]">Asli dawai, asli faida</h1>
+            <p className="mt-2 text-ash md:mt-4 md:text-lg">Pay when it reaches your door.</p>
+            <Link href="/shop" className="btn-green mt-4 md:mt-7">Shop remedies</Link>
           </div>
-          <ul className="flex h-full items-end gap-3 pt-5 md:gap-5 md:pt-12">
-            {heroes.map((p, i) => (
-              <li key={p.id} className={`flex-1 ${i === 0 ? 'md:order-2 md:flex-[1.25]' : i === 1 ? 'hidden md:order-1 md:block' : 'hidden md:order-3 md:block'}`}>
-                <Link href={`/products/${p.id}`} className="group block">
-                  <span className="hidden text-center md:mb-3 md:block">
-                    <span className="block font-semibold">{p.name}</span>
-                    <span className="text-ash tabular-nums">{rupees(p.price)}</span>
-                  </span>
-                  <span className={`mehrab relative block overflow-hidden bg-velvet-light ${i === 0 ? 'aspect-[4/5.2] md:aspect-[4/6.2]' : 'aspect-[4/6]'}`}>
-                    <Image
-                      src={p.image}
-                      alt={p.name}
-                      fill
-                      preload={i === 0}
-                      sizes={i === 0 ? '(min-width: 768px) 280px, 42vw' : '(min-width: 768px) 220px, 1px'}
-                      className="settle object-cover"
-                    />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+        </section>
+      )}
 
+      {needs.length > 0 && (
       <section aria-labelledby="needs" className="wrap pt-5 md:pt-16">
         <h2 id="needs" className="title">What do you need help with?</h2>
-        <ul className="mt-3 grid grid-cols-5 gap-2 md:mt-8 md:gap-8">
+        <ul className="mt-3 flex justify-center gap-6 md:mt-8 md:gap-20">
           {needs.map(({ id, label, urdu, shown }) => (
-            <li key={id}>
+            <li key={id} className="w-24 md:w-36">
               <Link href={`/shop?category=${encodeURIComponent(id)}`} className="group block text-center">
                 <span className="relative mx-auto block aspect-square max-w-36 overflow-hidden rounded-full bg-velvet-light ring-1 ring-line transition-shadow group-hover:ring-2 group-hover:ring-neem">
                   <ProductImage
                     src={shown.image}
                     name={shown.name}
-                    sizes="(min-width: 768px) 144px, 64px"
+                    sizes="(min-width: 768px) 144px, 96px"
                     className="transition-transform duration-700 group-hover:scale-110"
                   />
                 </span>
@@ -115,6 +93,7 @@ export default async function Home() {
           ))}
         </ul>
       </section>
+      )}
 
       <section aria-labelledby="remedies" className="wrap py-6 md:py-16">
         <div className="mb-3 flex items-end justify-between gap-4 md:mb-7">
@@ -169,11 +148,11 @@ export default async function Home() {
       <section aria-labelledby="questions" className="wrap grid items-center py-6 md:grid-cols-2 md:gap-16 md:py-16">
         <div className="mehrab rise relative hidden aspect-[4/5] max-h-[560px] w-full bg-leaf md:block">
           <Image
-            src="/images/mardana_taqat.jpg"
-            alt="Mardana Taqat bottle with ashwagandha roots and a bowl of shilajit"
+            src="/images/hair_oil.jpg"
+            alt="Tibb-e-Desi Hair Oil pump bottle"
             fill
             sizes="(min-width: 768px) 50vw, 1px"
-            className="object-cover object-[60%_50%]"
+            className="object-cover"
           />
         </div>
         <div>

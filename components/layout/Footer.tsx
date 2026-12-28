@@ -2,15 +2,17 @@ import { LogoMark } from '@/components/Logo';
 import Link from 'next/link';
 import { categories } from '@/lib/categories';
 import { phoneDigits } from '@/lib/format';
-import type { StoreSettings } from '@/lib/store';
+import { getProducts, type StoreSettings } from '@/lib/store';
 
-export function Footer({ settings }: { settings: StoreSettings }) {
+export async function Footer({ settings }: { settings: StoreSettings }) {
+  const products = await getProducts();
+  const inUse = categories.filter((c) => products.some((p) => p.category === c.id));
   return (
     <footer className="bg-velvet text-paper">
       <div className="wrap grid grid-cols-2 gap-x-6 gap-y-6 py-8 md:gap-y-10 md:py-14 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr]">
         <div className="col-span-2 lg:col-span-1">
           <LogoMark className="mb-4 hidden h-20 w-auto text-haldi md:block" />
-          <p className="font-display text-xl md:text-2xl">Tibb e Desi</p>
+          <p className="font-display text-xl md:text-2xl">Tibb-e-Desi</p>
           <p className="urdu text-base text-haldi md:text-xl" lang="ur">
             طبِ دیسی دواخانہ
           </p>
@@ -21,7 +23,8 @@ export function Footer({ settings }: { settings: StoreSettings }) {
         <nav aria-label="Remedies">
           <h2 className="mb-2 font-bold md:mb-3">Remedies</h2>
           <ul className="space-y-2 text-sm md:space-y-2.5 md:text-[15px] text-paper/80">
-            {categories.map((c) => (
+            <li><Link href="/shop" className="hover:text-haldi">All remedies</Link></li>
+            {inUse.map((c) => (
               <li key={c.id}>
                 <Link href={`/shop?category=${encodeURIComponent(c.id)}`} className="hover:text-haldi">
                   {c.label}
@@ -63,7 +66,7 @@ export function Footer({ settings }: { settings: StoreSettings }) {
             These are traditional remedies and do not replace medical treatment. Ask your doctor first if
             you are pregnant, breastfeeding, have a health condition or take other medicine.
           </p>
-          <p>© {new Date().getFullYear()} Tibb e Desi</p>
+          <p>© {new Date().getFullYear()} Tibb-e-Desi</p>
         </div>
       </div>
     </footer>

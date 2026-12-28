@@ -1,4 +1,4 @@
-/** The Tibb e Desi mark: herbs in a khal-dasta, under a Mughal arch. `ink` is the color of the drawing inside it. */
+/** The Tibb-e-Desi mark: herbs in a khal-dasta, under a Mughal arch. `ink` is the color of the drawing inside it. */
 export function LogoMark({ className = '', ink = 'var(--color-velvet)' }: { className?: string; ink?: string }) {
   return (
     <svg viewBox="0 0 64 80" aria-hidden="true" className={className}>

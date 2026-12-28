@@ -13,11 +13,13 @@ export type Result<T> =
 
 export interface BagItem {
   id: string;
+  /** The choice, empty for a product without choices */
+  variant: string;
   quantity: number;
 }
 
 export interface Quote {
-  items: { id: string; name: string; quantity: number; unit_price: number; total: number }[];
+  items: { id: string; variant: string; name: string; quantity: number; unit_price: number; total: number }[];
   subtotal: number;
   discount: number;
   shipping: number;
@@ -54,6 +56,7 @@ const text = (value: unknown, max: number) => String(value ?? '').trim().slice(0
 const bag = (items: unknown) =>
   (Array.isArray(items) ? items : []).slice(0, 50).map((i) => ({
     id: text(i?.id, 100),
+    variant: text(i?.variant, 100),
     quantity: Math.trunc(Number(i?.quantity)) || 0,
   }));
 

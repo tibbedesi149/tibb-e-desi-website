@@ -7,7 +7,7 @@ import { LogoMark } from '@/components/Logo';
 import { ProductImage } from '@/components/products/ProductImage';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { rupees } from '@/lib/format';
-import { countItems, MAX_QUANTITY, sumItems, useCartStore, type CartItem } from '@/store/cartStore';
+import { countItems, lineKey, MAX_QUANTITY, sumItems, useCartStore, type CartItem } from '@/store/cartStore';
 
 function BagLine({ item }: { item: CartItem }) {
   const { updateQuantity, removeItem } = useCartStore();
@@ -27,7 +27,7 @@ function BagLine({ item }: { item: CartItem }) {
               type="button"
               aria-label={`One less ${item.name}`}
               disabled={item.quantity <= 1}
-              onClick={() => updateQuantity(item.id, item.quantity - 1)}
+              onClick={() => updateQuantity(item, item.quantity - 1)}
               className="grid size-9 place-items-center disabled:opacity-35"
             >
               <Minus className="size-4" />
@@ -37,7 +37,7 @@ function BagLine({ item }: { item: CartItem }) {
               type="button"
               aria-label={`One more ${item.name}`}
               disabled={item.quantity >= MAX_QUANTITY}
-              onClick={() => updateQuantity(item.id, item.quantity + 1)}
+              onClick={() => updateQuantity(item, item.quantity + 1)}
               className="grid size-9 place-items-center disabled:opacity-35"
             >
               <Plus className="size-4" />
@@ -46,7 +46,7 @@ function BagLine({ item }: { item: CartItem }) {
           <button
             type="button"
             aria-label={`Remove ${item.name}`}
-            onClick={() => removeItem(item.id)}
+            onClick={() => removeItem(item)}
             className="grid size-9 place-items-center text-ash hover:text-kesar"
           >
             <Trash2 className="size-5" />
@@ -95,7 +95,7 @@ export function CartSheet() {
           <>
             <ul className="flex-1 divide-y divide-line overflow-y-auto px-4 md:px-6">
               {items.map((item) => (
-                <BagLine key={item.id} item={item} />
+                <BagLine key={lineKey(item)} item={item} />
               ))}
             </ul>
             <div className="border-t border-line px-4 py-3.5 md:px-6 md:py-5">

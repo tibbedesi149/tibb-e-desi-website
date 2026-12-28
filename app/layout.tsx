@@ -20,12 +20,12 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   metadataBase: process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL) : undefined,
   title: {
-    default: 'Tibb e Desi | Ayurvedic and Unani herbal remedies',
-    template: '%s | Tibb e Desi',
+    default: 'Tibb-e-Desi | Ayurvedic and Unani herbal remedies',
+    template: '%s | Tibb-e-Desi',
   },
   description:
     'Ayurvedic and Unani drops, capsules, churna and prash made with named herbs. Cash on delivery across India.',
-  openGraph: { siteName: 'Tibb e Desi', type: 'website', images: ['/images/shahi_josh.jpg'] },
+  openGraph: { siteName: 'Tibb-e-Desi', type: 'website', images: ['/images/hair_oil.jpg'] },
 };
 
 export const viewport: Viewport = { themeColor: '#0c2620' };

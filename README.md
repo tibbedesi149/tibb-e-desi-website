@@ -1,6 +1,6 @@
-# Tibb e Desi website
+# Tibb-e-Desi website
 
-The cash-on-delivery shop for Tibb e Desi. Built with Next.js, Tailwind CSS, Zustand and Supabase.
+The cash-on-delivery shop for Tibb-e-Desi. Built with Next.js, Tailwind CSS, Zustand and Supabase.
 
 ## Set up
 
