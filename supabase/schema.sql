@@ -997,3 +997,103 @@ GRANT EXECUTE ON FUNCTION public.place_online_order(UUID, JSONB, JSONB, TEXT, BO
 
 COMMIT;
 NOTIFY pgrst, 'reload schema';
+
+-- An alert on the phone for every new order. A failed alert never stops an order.
+BEGIN;
+
+-- pg_net lets the database call the admin panel. pg_cron tries again if that failed.
+CREATE EXTENSION IF NOT EXISTS pg_net;
+CREATE EXTENSION IF NOT EXISTS pg_cron;
+
+-- Only the admin panel's server can read these three tables.
+CREATE TABLE IF NOT EXISTS public.alert_settings (
+    id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    url TEXT NOT NULL,
+    -- The database shows this to the admin panel, so nobody else can set off alerts.
+    secret TEXT NOT NULL DEFAULT replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
+    -- The keys that sign alerts. The admin panel makes them the first time.
+    public_key TEXT,
+    private_key TEXT
+);
+INSERT INTO public.alert_settings (id, url) VALUES (1, 'https://admin.tibbedesi.com/api/new-orders')
+ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS public.alert_devices (
+    endpoint TEXT PRIMARY KEY,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.order_alerts (
+    order_id UUID PRIMARY KEY REFERENCES public.orders(id) ON DELETE CASCADE,
+    claimed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    sent_at TIMESTAMPTZ
+);
+
+ALTER TABLE public.alert_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.alert_devices ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.order_alerts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.alert_settings, public.alert_devices, public.order_alerts FROM PUBLIC, anon, authenticated;
+GRANT ALL ON public.alert_settings, public.alert_devices, public.order_alerts TO service_role;
+
+-- Hands out the orders that still need an alert, each to one caller only. One that
+-- was handed out but never marked as sent is handed out again after two minutes.
+CREATE OR REPLACE FUNCTION public.claim_order_alerts()
+RETURNS JSONB LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
+    WITH claimed AS (
+        INSERT INTO public.order_alerts AS a (order_id)
+        SELECT o.id FROM public.orders AS o
+        WHERE o.order_status = 'processing' AND o.created_at > now() - interval '1 day'
+          AND EXISTS (SELECT 1 FROM public.alert_devices)
+        ON CONFLICT (order_id) DO UPDATE SET claimed_at = now()
+            WHERE a.sent_at IS NULL AND a.claimed_at < now() - interval '2 minutes'
+        RETURNING a.order_id
+    )
+    SELECT coalesce(jsonb_agg(jsonb_build_object(
+        'id', o.id, 'order_number', o.order_number, 'total', o.total_amount,
+        'payment_method', o.payment_method, 'city', o.city,
+        'items', (SELECT coalesce(jsonb_agg(jsonb_build_object('name', i.product_name, 'quantity', i.quantity)), '[]'::jsonb)
+                  FROM public.order_items AS i WHERE i.order_id = o.id)) ORDER BY o.created_at), '[]'::jsonb)
+    FROM claimed AS c JOIN public.orders AS o ON o.id = c.order_id
+$$;
+
+-- Tells the admin panel to send alerts, if any are waiting. The call leaves only
+-- after the order is saved, and does not make the customer wait.
+CREATE OR REPLACE FUNCTION public.ring_order_alerts()
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM public.alert_devices) AND EXISTS (
+        SELECT 1 FROM public.orders AS o LEFT JOIN public.order_alerts AS a ON a.order_id = o.id
+        WHERE o.order_status = 'processing' AND o.created_at > now() - interval '1 day' AND a.sent_at IS NULL
+    ) THEN
+        PERFORM net.http_post(
+            url := s.url, body := '{}'::jsonb, timeout_milliseconds := 20000,
+            headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', s.secret))
+        FROM public.alert_settings AS s;
+    END IF;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.on_new_order()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+    PERFORM public.ring_order_alerts();
+    RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'Order alert not sent: %', SQLERRM;
+    RETURN NULL;
+END $$;
+
+-- An online order gets here when it is paid.
+DROP TRIGGER IF EXISTS trigger_orders_alert ON public.orders;
+CREATE TRIGGER trigger_orders_alert AFTER INSERT OR UPDATE OF order_status ON public.orders
+    FOR EACH ROW WHEN (NEW.order_status = 'processing') EXECUTE FUNCTION public.on_new_order();
+
+REVOKE ALL ON FUNCTION public.claim_order_alerts(), public.ring_order_alerts(), public.on_new_order() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.claim_order_alerts() TO service_role;
+
+SELECT cron.schedule('order-alerts', '*/5 * * * *', 'SELECT public.ring_order_alerts()');
+SELECT cron.schedule('order-alerts-tidy', '10 21 * * *', 'DELETE FROM cron.job_run_details WHERE end_time < now() - interval ''7 days''');
+
+COMMIT;
+NOTIFY pgrst, 'reload schema';
